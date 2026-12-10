@@ -66,6 +66,7 @@ H5P.VideoMedial = (function ($) {
     
     var loadPlayerJS = function() {
       if (typeof playerjs == 'undefined') {
+        console.log("MEDIAL H5P loading playerjs");
         window.document.body.appendChild(Object.assign(document.createElement('script'), {
           type: 'text/javascript',
           src: 'https://cdn.embed.ly/player-0.1.0.min.js',
@@ -86,34 +87,35 @@ H5P.VideoMedial = (function ($) {
       position = 0;
     };
 
-    var triggerh5p = function() {
-      self.trigger('loaded');
-      self.trigger('ready');
-      // Trigger stateChange will cause the Interactive video overlay to be shown.
-      self.trigger('stateChange');  
-    };
-
     var playerJSLoaded = function() {
       player = new playerjs.Player(id);
+      console.log("MEDIAL H5P player js ready");
       player.on('ready', function() {
         isPlayerReady = true;
+
         player.on('timeupdate', timeupdate);
-          // Track the percentage of video that has finished loading (buffered).
-          player.on('progress', (data) => {
-            buffered = data.percent;
-          });
+        // Track the percentage of video that has finished loading (buffered).
+        player.on('progress', (data) => {
+          buffered = data.percent;
+        });
 
-          mutedCallbackWrapper(volumeCallbackWrapper);
-          volumeCallbackWrapper(triggerh5p);
-          setInterval(function() {
-            mutedCallbackWrapper();
-            volumeCallbackWrapper();
-          }, 1500);
+        mutedCallbackWrapper(volumeCallbackWrapper);
 
-          // Handle playback state changes.
-          player.on('play', () => self.trigger('stateChange', H5P.Video.PLAYING));
-          player.on('pause', () => self.trigger('stateChange', H5P.Video.PAUSED));
-          player.on('ended', () => self.trigger('stateChange', H5P.Video.ENDED));
+        setInterval(function() {
+          mutedCallbackWrapper();
+          volumeCallbackWrapper();
+        }, 1500);
+
+        console.log("MEDIAL H5P all ready");
+        self.trigger('loaded');
+        self.trigger('ready');
+        // Trigger stateChange will cause the Interactive video overlay to be shown.
+        self.trigger('stateChange');
+
+        // Handle playback state changes.
+        player.on('play', () => self.trigger('stateChange', H5P.Video.PLAYING));
+        player.on('pause', () => self.trigger('stateChange', H5P.Video.PAUSED));
+        player.on('ended', () => self.trigger('stateChange', H5P.Video.ENDED));
       });
     };
 
