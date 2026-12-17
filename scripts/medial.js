@@ -16,7 +16,7 @@ H5P.VideoMedial = (function ($) {
     var videoPath;
     var bc;
     var playbackRate = 1;
-    var duration, position, volume, isMuted, buffered;
+    var duration = 0, position = 0, volume, isMuted, buffered;
     var isPlayerReady = false;
     var id = 'h5p-medial-' + numInstances;
     numInstances++;
@@ -66,7 +66,6 @@ H5P.VideoMedial = (function ($) {
     
     var loadPlayerJS = function() {
       if (typeof playerjs == 'undefined') {
-        console.log("MEDIAL H5P loading playerjs");
         window.document.body.appendChild(Object.assign(document.createElement('script'), {
           type: 'text/javascript',
           src: 'https://cdn.embed.ly/player-0.1.0.min.js',
@@ -85,11 +84,15 @@ H5P.VideoMedial = (function ($) {
     var initialDuration = function(data) {
       duration = data.duration;
       position = 0;
+
+      self.trigger('loaded');
+      self.trigger('ready');
+      // Trigger stateChange will cause the Interactive video overlay to be shown.
+      self.trigger('stateChange');
     };
 
     var playerJSLoaded = function() {
       player = new playerjs.Player(id);
-      console.log("MEDIAL H5P player js ready");
       player.on('ready', function() {
         isPlayerReady = true;
 
@@ -105,12 +108,6 @@ H5P.VideoMedial = (function ($) {
           mutedCallbackWrapper();
           volumeCallbackWrapper();
         }, 1500);
-
-        console.log("MEDIAL H5P all ready");
-        self.trigger('loaded');
-        self.trigger('ready');
-        // Trigger stateChange will cause the Interactive video overlay to be shown.
-        self.trigger('stateChange');
 
         // Handle playback state changes.
         player.on('play', () => self.trigger('stateChange', H5P.Video.PLAYING));
