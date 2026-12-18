@@ -37,40 +37,8 @@ H5P.VideoMedial = (function ($) {
         return;
       }
 
-      var width = $wrapper.width();
-      if (width < 200) {
-        width = 200;
-      }
-
-      videoPath = getPath(sources[0].path);
-
-      var element = $('<iframe/>', {
-        id: id,
-        src: videoPath,
-        width: width,
-        height: (width * (9/16)) + 8,
-        allow: "accelerometer; autoplay; fullscreen"
-      });
-
-      element.on('load', loadPlayerJS);
-
-      $placeholder.replaceWith(element);
-
-      window.addEventListener("message", function(evt) {
-          if (evt.data.location == videoPath) {
-              initialDuration(evt.data);
-          }
-      }, false);
-    };
-
-    
-    var loadPlayerJS = function() {
       if (typeof playerjs == 'undefined') {
-        window.document.body.appendChild(Object.assign(document.createElement('script'), {
-          type: 'text/javascript',
-          src: 'https://cdn.embed.ly/player-0.1.0.min.js',
-          onload: () => playerJSLoaded()
-         }));
+        loadPlayerJS(playerJSLoaded);
       } else {
         playerJSLoaded();
       }
@@ -88,10 +56,34 @@ H5P.VideoMedial = (function ($) {
       self.trigger('loaded');
       self.trigger('ready');
       // Trigger stateChange will cause the Interactive video overlay to be shown.
-      self.trigger('stateChange');
+      self.trigger('stateChange', H5P.Video.PAUSED);
     };
 
     var playerJSLoaded = function() {
+
+      var width = $wrapper.width();
+      if (width < 200) {
+        width = 200;
+      }
+
+      videoPath = getPath(sources[0].path);
+
+      var element = $('<iframe/>', {
+        id: id,
+        src: videoPath,
+        width: width,
+        height: (width * (9/16)) + 8,
+        allow: "accelerometer; autoplay; fullscreen"
+      });
+
+      $placeholder.replaceWith(element);
+
+      window.addEventListener("message", function(evt) {
+          if (evt.data.location == videoPath) {
+              initialDuration(evt.data);
+          }
+      }, false);
+
       player = new playerjs.Player(id);
       player.on('ready', function() {
         isPlayerReady = true;
@@ -473,6 +465,49 @@ H5P.VideoMedial = (function ($) {
 
   /** @private */
   var numInstances = 0;
+
+  /**
+   * Callbacks waiting for player.js to finish loading. Null when no load is
+   * in progress.
+   *
+   * @private
+   */
+  var playerJSCallbacks = null;
+
+  /**
+   * Load the player.js library, then run the callback. The script is only
+   * requested once, however many players are waiting for it.
+   *
+   * @private
+   * @param {Function} callback
+   */
+  var loadPlayerJS = function (callback) {
+    if (playerJSCallbacks !== null) {
+      // Already loading
+      if (playerJSCallbacks.indexOf(callback) === -1) {
+        playerJSCallbacks.push(callback);
+      }
+      return;
+    }
+
+    playerJSCallbacks = [callback];
+    window.document.body.appendChild(Object.assign(document.createElement('script'), {
+      type: 'text/javascript',
+      src: 'https://cdn.embed.ly/player-0.1.0.min.js',
+      onload: function () {
+        var callbacks = playerJSCallbacks;
+        playerJSCallbacks = null;
+        callbacks.forEach(function (cb) {
+          cb();
+        });
+      },
+      onerror: function () {
+        // Allow another attempt the next time a player is created or resized.
+        playerJSCallbacks = null;
+        console.error("MEDIAL H5P failed to load playerjs");
+      }
+    }));
+  };
 
   // Extract the current origin (used for security)
   var ORIGIN = window.location.href.match(/http[s]?:\/\/[^\/]+/);
